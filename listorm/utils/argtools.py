@@ -1,4 +1,5 @@
 import inspect, functools
+from collections import abc
 
 
 
@@ -86,7 +87,7 @@ def reduce_kwargs(target):
 def _tuplizer(value):
     if value is None:
         return value
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, abc.Sequence) and not isinstance(value, (str, bytes)):
         return value
     return value,
 
@@ -95,8 +96,7 @@ def pluralize_params(*targets):
     def wrapper(func):
         @functools.wraps(func)
         def plural(*args, **kwargs):
-            while targets:
-                target = targets.pop()
+            for target in reversed(targets):
                 args, kwargs = update_params(
                     func, target,
                     _tuplizer,
