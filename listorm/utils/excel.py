@@ -1,4 +1,4 @@
-import os, io, pathlib
+import os, io, pathlib, shutil, uuid
 from typing import Text
 
 import openpyxl
@@ -47,6 +47,27 @@ def load_worksheet(workbook:Workbook, sheet_name:Text=None, **kwargs):
     return worksheet
 
 
+def _save_safely(workbook:Workbook, path):
+    '''임시 파일에 저장을 끝낸 뒤 원래 파일과 바꾼다.
+    저장 도중 멈추거나 오류가 나도 원래 파일은 그대로 남는다.
+    '''
+    path = os.path.realpath(path)
+    # 같은 폴더에 두어야 한 번에 바꿀 수 있다
+    tmp_path = os.path.join(os.path.dirname(path), f'.{uuid.uuid4().hex}.tmp.xlsx')
+
+    try:
+        workbook.save(tmp_path)
+        if os.path.exists(path):
+            # 읽기 전용 파일이면 바꾸지 않고 PermissionError를 낸다
+            with open(path, 'r+b'):
+                pass
+            shutil.copymode(path, tmp_path)
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
 def save_workbook(workbook:Workbook, file=None, close=True):
     f = file or io.BytesIO()
 
@@ -56,7 +77,10 @@ def save_workbook(workbook:Workbook, file=None, close=True):
             if not os.path.exists(dirname):
                 os.makedirs(dirname, exist_ok=True)
 
-    workbook.save(f)
+    if isinstance(f, (str, pathlib.PurePath)):
+        _save_safely(workbook, f)
+    else:
+        workbook.save(f)
     if close:
         workbook.close()
     if file is None and isinstance(f, io.BufferedIOBase):
