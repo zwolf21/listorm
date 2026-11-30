@@ -13,7 +13,6 @@ setup(
 	long_description=long_description,
 	long_description_content_type="text/markdown",
 	author = 'HS Moon',
-	author_email = 'pbr112@naver.com',
 	py_modules = ['listorm'],
 	keywords=['listorm', 'list of dict', 'dict list', 'records', 'sql', 'orm'],
 	url='https://github.com/zwolf21/listorm',
