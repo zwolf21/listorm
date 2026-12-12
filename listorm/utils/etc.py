@@ -50,4 +50,11 @@ def get_argcounts(callable):
     except:
         return 1
     else:
+        if inspect.isbuiltin(callable) or inspect.ismethoddescriptor(callable):
+            # ex) str.strip(self, chars=None): only self is needed
+            required = [
+                p for p in sig.parameters.values()
+                if p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
+            ]
+            return len(required) or 1
         return len(sig.parameters)
