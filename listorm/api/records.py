@@ -61,7 +61,7 @@ def values(records:List[Dict], keys:List, *, flat_one=True) -> List[Tuple]:
 
 
 @reduce_args('keys')
-def select(records:List[Dict], keys:List, *, excludes:List=None, where:Callable=None) -> List[Dict]:
+def select(records:List[Dict], keys:List, *, excludes:List=None, where:Callable=None, strict:bool=False) -> List[Dict]:
     '''Retrieves the item of the specified item
 
     :param records: a list contains dict items
@@ -81,7 +81,7 @@ def select(records:List[Dict], keys:List, *, excludes:List=None, where:Callable=
 
     '''
     return [
-        asselect(row, keys, excludes=excludes) for row in records
+        asselect(row, keys, excludes=excludes, strict=strict) for row in records
         if reduce_where(row, where)
     ]
 

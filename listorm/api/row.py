@@ -79,12 +79,13 @@ def asvalues(item:Dict, keys:List, *, exact:bool=False, flat:bool=True):
 
 
 @reduce_args('keys')
-def asselect(item:Dict, keys:List, *, excludes:List=None) -> Dict:
+def asselect(item:Dict, keys:List, *, excludes:List=None, strict:bool=False) -> Dict:
     """select key, value pair from item
 
     :param item: a dict object
     :param keys: the arguments for keys or a list containing keys, if nothing, returns a new dict with the same key and value as the original item.
     :param excludes: keys for excluded, defaults to None
+    :param strict: raises KeyError for the keys the item does not have, defaults to False(left out silently)
     :return: new dict item as selected
 
 
@@ -110,6 +111,10 @@ def asselect(item:Dict, keys:List, *, excludes:List=None) -> Dict:
         key for key in keys
         if key not in (excludes or [])
     ]
+    if strict:
+        missing = [key for key in keys if key not in item]
+        if missing:
+            raise KeyError('no such keys: {}'.format(missing))
     return {
         key:item[key] for key in keys if key in item
     }

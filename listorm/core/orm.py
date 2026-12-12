@@ -34,7 +34,7 @@ class Listorm(ShortCutMixin, BaseList):
 
 
     @reduce_args('columns')
-    def select(self, columns:List, *, excludes:List=None, where:Callable=None):
+    def select(self, columns:List, *, excludes:List=None, where:Callable=None, strict:bool=False):
         '''Retrieves the item of the specified item
 
         :param columns: keys for selecting columns
@@ -64,7 +64,7 @@ class Listorm(ShortCutMixin, BaseList):
 
         '''
         return Listorm(
-            select(self, columns, excludes=excludes, where=where), 
+            select(self, columns, excludes=excludes, where=where, strict=strict), 
             fill_missed=False
         )
 
