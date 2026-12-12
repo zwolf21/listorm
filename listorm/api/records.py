@@ -86,6 +86,16 @@ def select(records:List[Dict], keys:List, *, excludes:List=None, where:Callable=
     ]
 
 
+def where(records:List[Dict], where:Callable) -> List[Dict]:
+    '''Filters records without creating new items
+
+    :param records: a list contains dict items
+    :param where: callback for filtering records
+    :return: list of the items that passed (the same dict objects, select creates new ones)
+    '''
+    return [row for row in records if reduce_where(row, where)]
+
+
 @reduce_kwargs('updatemap')
 def update(records:List[Dict], updatemap:Dict=None, where:Callable=None):
     '''update item values
@@ -685,6 +695,9 @@ def groupby(records:List[Dict], keys:List, *, aggset:Dict, renames:Dict=None, gr
             * renaming for retrieve aggregation
 
     '''
+    for key in keys:
+        if callable(key):
+            raise TypeError('keys must be column names, not a function. add the computed column first(add_column) then group by its name')
     grouped = asgroup(records, keys)
     agged = aggregate(grouped, keys, aggset, renames, groupset_name)
     return agged
