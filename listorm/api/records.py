@@ -553,7 +553,7 @@ def distinct(records:List[Dict], keys:List, *, keep_first:bool=True, singles:boo
     return distincts
 
 
-def asgroup(records:List[Dict], keys:List, with_pos:bool=False) -> Tuple[List, Dict[Text, List]]:
+def asgroup(records:List[Dict], keys:List, with_pos:bool=False) -> Dict[Any, List]:
     grouped = {}
     for p, row in enumerate(records):
         values = asvalues(row, keys)    
