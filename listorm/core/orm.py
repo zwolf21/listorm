@@ -105,6 +105,16 @@ class Listorm(ShortCutMixin, BaseList):
         return self.select(excludes=columns)
     
 
+    def explode(self, key, *, index=None, start=1, unpack=False, keep_empty=False):
+        '''spread a list column into rows (see listorm.explode)
+
+        :return: Listorm
+        '''
+        return Listorm(
+            explode(self, key, index=index, start=start, unpack=unpack, keep_empty=keep_empty),
+            **self.as_kwargs(fill_missed=False)
+        )
+
     @reduce_kwargs('keymap')
     def add_column(self, keymap:Dict):
         '''extend row as new columns

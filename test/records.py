@@ -1,6 +1,7 @@
 import pytest
 
 from listorm.api.records import *
+from listorm import Listorm
 from .samples import *
 
 
@@ -114,3 +115,35 @@ def test_merge(records1, records2, uniques, mode, append, results):
     for rec, l in zip(results, merged):
         assert rec == l
     
+
+explode_rows = [
+    {'id': 'a', 'tags': ['x', 'y']},
+    {'id': 'b', 'tags': []},
+    {'id': 'c', 'tags': None},
+    {'id': 'd', 'tags': 'z'},
+    {'id': 'e', 'tags': ('p',)},
+]
+test_explode_cases = [
+    # 기본: 빈 목록·None은 빠지고, 목록이 아닌 값은 원소 하나
+    (explode_rows, dict(key='tags'), [
+        {'id': 'a', 'tags': 'x'}, {'id': 'a', 'tags': 'y'}, {'id': 'd', 'tags': 'z'}, {'id': 'e', 'tags': 'p'},
+    ]),
+    (explode_rows, dict(key='tags', index='n', start=0), [
+        {'id': 'a', 'tags': 'x', 'n': 0}, {'id': 'a', 'tags': 'y', 'n': 1}, {'id': 'd', 'tags': 'z', 'n': 0}, {'id': 'e', 'tags': 'p', 'n': 0},
+    ]),
+    (explode_rows[:3], dict(key='tags', index='n', keep_empty=True), [
+        {'id': 'a', 'tags': 'x', 'n': 1}, {'id': 'a', 'tags': 'y', 'n': 2},
+        {'id': 'b', 'tags': None, 'n': None}, {'id': 'c', 'tags': None, 'n': None},
+    ]),
+    ([{'r': 1, 'media': [{'type': 'image', 'url': 'u1'}, 'raw']}], dict(key='media', index='n', unpack=True), [
+        {'r': 1, 'type': 'image', 'url': 'u1', 'n': 1}, {'r': 1, 'media': 'raw', 'n': 2},
+    ]),
+    ([{'r': 1}], dict(key='media'), []),
+]
+@pytest.mark.parametrize('records, kwargs, results', test_explode_cases)
+def test_explode(records, kwargs, results):
+    import copy
+    before = copy.deepcopy(records)
+    assert explode(records, **kwargs) == results
+    assert records == before   # 원본은 그대로
+    assert list(Listorm(records).explode(**kwargs)) == results

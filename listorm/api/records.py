@@ -206,6 +206,62 @@ def add_column(records:List[Dict], *, keymap:Dict) -> List[Dict]:
     ]
 
 
+def explode(records:List[Dict], key:Text, *, index:Text=None, start:int=1, unpack:bool=False, keep_empty:bool=False) -> List[Dict]:
+    '''spread a list column into rows: one row for each element, the other columns copied
+
+    :param records: a list contains dict items
+    :param key: the column holding a list (or tuple). any other value is taken as a single element
+    :param index: if given, the column name to put the position of the element in its list
+    :param start: the first position number, defaults to 1
+    :param unpack: if True and the element is a dict, put its keys into the row instead of under `key`
+    :param keep_empty: if True, a row whose list is empty or None stays as one row with `key` None, else it is dropped
+    :return: exploded records, the input records are not changed
+
+
+    .. doctest::
+
+        >>> records = [{'id': 'a', 'tags': ['x', 'y']}, {'id': 'b', 'tags': []}, {'id': 'c', 'tags': 'z'}]
+        >>> for row in listorm.explode(records, 'tags', index='n'): row
+        {'id': 'a', 'tags': 'x', 'n': 1}
+        {'id': 'a', 'tags': 'y', 'n': 2}
+        {'id': 'c', 'tags': 'z', 'n': 1}
+
+        >>> reviews = [{'review_id': 'r1', 'media': [{'type': 'image', 'url': 'u1'}, {'type': 'video', 'url': 'u2'}]}]
+        >>> for row in listorm.explode(reviews, 'media', index='n', unpack=True): row
+        {'review_id': 'r1', 'type': 'image', 'url': 'u1', 'n': 1}
+        {'review_id': 'r1', 'type': 'video', 'url': 'u2', 'n': 2}
+
+    '''
+    results = []
+    for row in records:
+        value = row.get(key)
+        if value is None:
+            elements = []
+        elif isinstance(value, (list, tuple)):
+            elements = value
+        else:
+            elements = [value]
+
+        if not elements:
+            if keep_empty:
+                new = dict(row, **{key: None})
+                if index:
+                    new[index] = None
+                results.append(new)
+            continue
+
+        for pos, element in enumerate(elements, start):
+            if unpack and isinstance(element, abc.Mapping):
+                new = {k: v for k, v in row.items() if k != key}
+                new.update(element)
+            else:
+                new = dict(row, **{key: element})
+            if index:
+                new[index] = pos
+            results.append(new)
+    return results
+
+
 @reduce_args('keys')
 def drop(records:List[Dict], keys:List) -> List:
     '''delete key from the items in records
