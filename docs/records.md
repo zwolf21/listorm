@@ -541,11 +541,10 @@ Notes:
   [{'decade': 30, 'name': ['Ann', 'Dee']}, {'decade': 40, 'name': ['Bob', 'Eve']}, {'decade': 20, 'name': ['Cid']}]
   ```
 
-- **An empty key list does not mean "one group for everything".** It groups by the whole row, so only identical rows fall together. To aggregate the whole list, group by a constant column:
+- **An empty key list does not mean "one group for everything".** It groups by the whole row, so only identical rows fall together. To aggregate the whole list, use [`aggregate`](#aggregate) on the list (1.3.9):
 
   ```python
-  >>> total = listorm.groupby(listorm.add_column(users, _all=0), '_all', age=sum, name=list)
-  >>> listorm.drop(total, '_all')
+  >>> listorm.aggregate(users, age=sum, name=list)
   [{'age': 186, 'name': ['Ann', 'Bob', 'Cid', 'Dee', 'Eve']}]
   ```
 
@@ -585,15 +584,27 @@ With one key the dict keys are the bare values; with several they are tuples. `w
 ### `aggregate`
 
 ```text
-aggregate(grouped, keys, aggset, aliases=None, groupset_name=None) -> list[dict]
+aggregate(grouped, keys=None, aggset=None, aliases=None, groupset_name=None, **more_aggset) -> list[dict]
 ```
 
-The second half of `groupby`: reduces the output of [`asgroup`](#asgroup) to one row per group. `groupby(records, keys, aggset=a, renames=r)` is `aggregate(asgroup(records, keys), keys, a, r)`. All arguments are positional or packed; there is no unpacked form.
+The second half of `groupby`: reduces the output of [`asgroup`](#asgroup) to one row per group. `groupby(records, keys, aggset=a, renames=r)` is `aggregate(asgroup(records, keys), keys, a, r)`.
 
 ```python
 >>> listorm.aggregate(listorm.asgroup(users, 'dept'), ['dept'], {'age': max}, {'age': 'oldest'})
 [{'dept': 'dev', 'oldest': 45}, {'dept': 'ops', 'oldest': 45}]
 ```
+
+**New in 1.3.9:**
+
+- A plain list is taken as one group, so `aggregate` totals a whole list. Aggregate columns can be given as keywords.
+
+  ```python
+  >>> listorm.aggregate(users, age=sum, name=len)
+  [{'age': 186, 'name': 5}]
+  ```
+
+- Only `keys` are copied from the group's first row. With no keys the row holds only the aggregated columns (before 1.3.9, `keys=[]` copied the whole first row).
+- An empty group gives each function an empty list: `aggregate([], age=sum, name=len)` → `[{'age': 0, 'name': 0}]` (before 1.3.9, `IndexError`).
 
 ### `asdict`
 

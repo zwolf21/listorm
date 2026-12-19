@@ -2,7 +2,7 @@
 Functional API for list as records
 ----------------------------------
 '''
-from typing import List, Dict, Tuple, Callable, Text, Any
+from typing import List, Dict, Tuple, Callable, Text, Any, Union
 from itertools import tee
 from collections import abc, namedtuple
 
@@ -683,11 +683,35 @@ def asdict(records:List[Dict], keys:List, select:List=None, type='values') -> Di
     return grouped
 
 
-def aggregate(grouped:Dict[Text, List[Dict]], keys:List, aggset:Dict, aliases:Dict=None, groupset_name:Text=None) -> List[Dict]:
+def aggregate(grouped:Union[Dict[Any, List[Dict]], List[Dict]], keys:List=None, aggset:Dict=None, aliases:Dict=None,
+              groupset_name:Text=None, **more_aggset) -> List[Dict]:
+    '''reduce each group to one row: the group's key columns plus one value per aggregated column
+
+    :param grouped: output of asgroup ({group key: rows}), or a plain list of records, taken as one group
+    :param keys: key columns copied from the group's first row. None or [] copies nothing
+    :param aggset: {column: function}. The function gets the list of that column's values in the group
+    :param aliases: {column: output name} for the aggregated columns
+    :param groupset_name: if given, the group's rows are kept under this name
+    :param more_aggset: aggregate columns given as keywords, merged into aggset
+    :return: one row per group
+
+    An empty group gives each function an empty list, so ``len`` and ``sum`` give 0.
+
+    .. doctest::
+
+        >>> listorm.aggregate([{'a': 1, 'b': 'x'}, {'a': 2, 'b': 'y'}], a=sum, b=len)
+        [{'a': 3, 'b': 2}]
+        >>> listorm.aggregate([], a=sum, b=len)
+        [{'a': 0, 'b': 0}]
+    '''
+    if isinstance(grouped, list):
+        grouped = {None: grouped}
+    keys = keys or []
+    aggset = {**(aggset or {}), **more_aggset}
     aliases = aliases or {}
     aggregated = []
     for _, rows in grouped.items():
-        agged = asselect(rows[0], keys)
+        agged = asselect(rows[0], keys) if rows and keys else {}
         for key, apply in aggset.items():
             values_list = values(rows, [key])
             agg = apply(values_list)
@@ -755,7 +779,8 @@ def groupby(records:List[Dict], keys:List, *, aggset:Dict, renames:Dict=None, gr
         if callable(key):
             raise TypeError('keys must be column names, not a function. add the computed column first(add_column) then group by its name')
     grouped = asgroup(records, keys)
-    agged = aggregate(grouped, keys, aggset, renames, groupset_name)
+    # an empty key list groups by the whole row (identical rows fall together): keep every column of the row
+    agged = aggregate(grouped, keys or get_allkeys(records), aggset, renames, groupset_name)
     return agged
 
 

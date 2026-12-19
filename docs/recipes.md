@@ -347,7 +347,7 @@ Each item links to the place where it is shown with an example.
 **Grouping and joining**
 
 19. `groupby` keys must be column names. A function raises `TypeError` (New in 1.3.7; it silently made one group before). [Details](records.md#groupby)
-20. `groupby(rows, [])` groups by the whole row, not "everything in one group". Group by a constant column for that. [Details](records.md#groupby)
+20. `groupby(rows, [])` groups by the whole row, not "everything in one group". Use `aggregate(rows, col=fn)` for that (1.3.9). [Details](records.md#groupby)
 21. `set_enumerate` counts from 0. [Details](records.md#set_enumerate)
 22. `asdict` keeps the last row for a repeated key, without a warning. [Details](records.md#asdict)
 23. The `join` function does not pad unmatched rows; `Listorm.join` does. When both sides share a non-key column, the right side wins. [Details](records.md#join)

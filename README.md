@@ -213,6 +213,10 @@ The full list is in [Recipes and gotchas](https://github.com/zwolf21/listorm/blo
 | [File I/O](https://github.com/zwolf21/listorm/blob/master/docs/io.md) | CSV, Excel, JSON Lines |
 | [Recipes and gotchas](https://github.com/zwolf21/listorm/blob/master/docs/recipes.md) | common tasks, "instead of this loop", surprising behaviour |
 
+## New in 1.3.9
+
+- `aggregate(records, col=fn, ...)` totals a whole list: a plain list is one group, aggregate columns can be keywords, an empty list gives each function `[]` (no `IndexError`), and with no `keys` the first row is no longer copied into the result. `groupby` is unchanged.
+
 ## New in 1.3.8
 
 - Faster row functions: a callable's signature is looked up once and cached (`add_column`, `where`, `groupby` and the argument decorators used to call `inspect.signature` for every row). On 10,000 rows this took a real report from 3.8 s to 1.4 s. Behaviour is unchanged.
