@@ -1,5 +1,7 @@
 import inspect
 
+from .argtools import signature
+
 
 
 def tuplize(arg):
@@ -46,7 +48,7 @@ def number_format(value, formats:object):
 
 def get_argcounts(callable):
     try:
-        sig = inspect.signature(callable)
+        sig = signature(callable)
     except:
         return 1
     else:

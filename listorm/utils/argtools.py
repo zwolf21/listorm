@@ -2,9 +2,29 @@ import inspect, functools
 from collections import abc
 
 
+SIGNATURE_CACHE_SIZE = 1024
+
+
+@functools.lru_cache(maxsize=SIGNATURE_CACHE_SIZE)
+def _cached_signature(func):
+    return inspect.signature(func)
+
+
+def signature(func):
+    """inspect.signature with a cache.
+
+    add_column, where, groupby and the decorators look up the same callable's
+    parameters once per row; a callable's signature does not change, so it is
+    computed once. Unhashable callables are not cached. Errors are not cached.
+    """
+    try:
+        return _cached_signature(func)
+    except TypeError:                   # unhashable callable
+        return inspect.signature(func)
+
 
 def get_param_type(func, param_name):
-    sig = inspect.signature(func)
+    sig = signature(func)
     for pname, param in sig.parameters.items():
         if pname == param_name:
             return param.kind
@@ -12,7 +32,7 @@ def get_param_type(func, param_name):
 
 
 def get_param_index(func, param_name):
-    sig = inspect.signature(func)
+    sig = signature(func)
     params = list(sig.parameters)
     try:
         index = params.index(param_name)
@@ -22,7 +42,7 @@ def get_param_index(func, param_name):
 
 
 def get_default(func, param_name):
-    sig = inspect.signature(func)
+    sig = signature(func)
     param = sig.parameters[param_name]
     return param.default
 
@@ -67,7 +87,7 @@ def reduce_kwargs(target):
         def reduce(*args, **kwargs):
             if target in kwargs:
                 return func(*args, **kwargs)            
-            sig = inspect.signature(func)
+            sig = signature(func)
             kw = {}
             rest = {}
             for key, value in kwargs.items():
@@ -108,14 +128,14 @@ def pluralize_params(*targets):
 
 
 def filer_kwargs(item, func):
-    sig = inspect.signature(func)
+    sig = signature(func)
     return {
         p: item[p] for p in sig.parameters if p in item
     }
 
 
 def get_kwargnames(callable):
-    sig = inspect.signature(callable)
+    sig = signature(callable)
     return list(sig.parameters)
 
 
